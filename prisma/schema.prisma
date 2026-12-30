@@ -40,6 +40,8 @@ model MeuredFriendRequest {
   status       MeuredFriendRequestStatus @default(PENDING)
   createdAt    DateTime                  @default(now())
   updatedAt    DateTime                  @updatedAt
+  readAt       DateTime?
+  archivedAt   DateTime?
 
   @@index([fromAuthUserId])
   @@index([toAuthUserId])

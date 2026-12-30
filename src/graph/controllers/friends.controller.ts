@@ -1,66 +1,71 @@
-import {
-  Controller,
-  Delete,
-  Get,
-  Headers,
-  Param,
-  Post,
-  UnauthorizedException,
-} from '@nestjs/common';
-import { GraphService } from '../graph.service';
+import { Controller, Delete, Get, Headers, Param, Post, Query } from '@nestjs/common';
+import { FriendService } from '../friend.service';
 import { getMeuredContext } from '../graph.types';
+
+type Context = Record<string, string | undefined>;
+const actor = (headers: Context) => getMeuredContext(headers).authUserId;
 
 @Controller('friends')
 export class FriendsController {
-  constructor(private readonly graphService: GraphService) {}
+  constructor(private readonly friends: FriendService) {}
 
   @Get('me')
-  listFriends(@Headers() headers: Record<string, string | undefined>) {
-    return this.graphService.listFriends(this.context(headers));
+  listFriends(@Headers() headers: Context) {
+    return this.friends.friends(actor(headers));
+  }
+
+  @Get('discover')
+  discover(@Headers() headers: Context, @Query('q') query?: string, @Query('cursor') cursor?: string) {
+    return this.friends.discover(actor(headers), query, cursor);
+  }
+
+  @Get('relationship/:target')
+  relationship(@Headers() headers: Context, @Param('target') target: string) {
+    return this.friends.relationship(actor(headers), target);
+  }
+
+  @Get('requests/me')
+  requests(@Headers() headers: Context) {
+    return this.friends.requests(actor(headers));
   }
 
   @Post('requests/:toAuthUserId')
-  requestFriend(
-    @Headers() headers: Record<string, string | undefined>,
-    @Param('toAuthUserId') toAuthUserId: string,
-  ) {
-    return this.graphService.requestFriend(this.context(headers), toAuthUserId);
+  requestFriend(@Headers() headers: Context, @Param('toAuthUserId') target: string) {
+    return this.friends.request(actor(headers), target);
   }
 
   @Post('requests/:requestId/accept')
-  acceptFriendRequest(
-    @Headers() headers: Record<string, string | undefined>,
-    @Param('requestId') requestId: string,
-  ) {
-    return this.graphService.acceptFriendRequest(this.context(headers), requestId);
+  acceptFriendRequest(@Headers() headers: Context, @Param('requestId') id: string) {
+    return this.friends.resolve(actor(headers), id, 'ACCEPTED');
   }
 
   @Post('requests/:requestId/reject')
-  rejectFriendRequest(
-    @Headers() headers: Record<string, string | undefined>,
-    @Param('requestId') requestId: string,
-  ) {
-    return this.graphService.rejectFriendRequest(this.context(headers), requestId);
+  rejectFriendRequest(@Headers() headers: Context, @Param('requestId') id: string) {
+    return this.friends.resolve(actor(headers), id, 'REJECTED');
+  }
+
+  @Delete('requests/:requestId')
+  cancelFriendRequest(@Headers() headers: Context, @Param('requestId') id: string) {
+    return this.friends.resolve(actor(headers), id, 'CANCELED');
   }
 
   @Delete(':authUserId')
-  removeFriend(
-    @Headers() headers: Record<string, string | undefined>,
-    @Param('authUserId') authUserId: string,
-  ) {
-    return this.graphService.removeFriend(this.context(headers), authUserId);
+  removeFriend(@Headers() headers: Context, @Param('authUserId') target: string) {
+    return this.friends.remove(actor(headers), target);
   }
 
-  private context(headers: Record<string, string | undefined>) {
-    try {
-      const context = getMeuredContext(headers);
-      if (context.activeProduct !== 'MEURED') {
-        throw new Error('Acceso MeuRed requerido');
-      }
-      return context;
-    } catch {
-      throw new UnauthorizedException('Contexto MeuRed requerido');
-    }
+  @Get('notifications/me')
+  notifications(@Headers() headers: Context) {
+    return this.friends.notifications(actor(headers));
+  }
+
+  @Get('notifications/unread')
+  unread(@Headers() headers: Context) {
+    return this.friends.unread(actor(headers));
+  }
+
+  @Post('notifications/:id/read')
+  read(@Headers() headers: Context, @Param('id') id: string) {
+    return this.friends.read(actor(headers), id);
   }
 }
-

@@ -1,3 +1,5 @@
+import { UnauthorizedException } from '@nestjs/common';
+
 export type MeuredContext = {
   authUserId: string;
   activeProduct: string;
@@ -10,8 +12,13 @@ export function getMeuredContext(headers: Record<string, string | undefined>): M
   const activeProduct = headers['x-active-product'];
   const activeProductRole = headers['x-active-product-role'];
 
-  if (!authUserId || !activeProduct || !activeProductRole) {
-    throw new Error('Contexto MeuRed requerido');
+  if (
+    !authUserId ||
+    activeProduct !== 'MEURED' ||
+    !activeProductRole ||
+    (headers['x-product-access-status'] ?? 'ACTIVE') !== 'ACTIVE'
+  ) {
+    throw new UnauthorizedException('Contexto MeuRed requerido');
   }
 
   return {
@@ -21,4 +28,3 @@ export function getMeuredContext(headers: Record<string, string | undefined>): M
     productSubjectId: headers['x-product-subject-id'] ?? null,
   };
 }
-

@@ -1,3 +1,4 @@
+import { FriendService } from './friend.service';
 import { Module } from '@nestjs/common';
 import { PrismaModule } from '../prisma/prisma.module';
 import { RabbitmqModule } from '../rabbitmq/rabbitmq.module';
@@ -10,7 +11,7 @@ import { InternalController } from './controllers/internal.controller';
 
 @Module({
   imports: [PrismaModule, RabbitmqModule],
-  providers: [GraphService],
+  providers: [GraphService, FriendService],
   controllers: [
     FollowsController,
     FriendsController,
